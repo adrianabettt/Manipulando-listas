@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Guerra de Listas - Lógica de Programação</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        #game-container { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 95%; max-width: 1000px; text-align: center; }
+        
+        /* Seção de Conteúdo Teórico */
+        .teoria { background: #e3f2fd; padding: 15px; border-radius: 10px; text-align: left; margin-bottom: 20px; border-left: 5px solid #2196f3; font-size: 0.95em; }
+        .teoria h3 { margin-top: 0; color: #1565c0; }
+        .teoria code { background: #bbdefb; padding: 2px 5px; border-radius: 4px; font-weight: bold; }
+
+        .header-status { display: flex; justify-content: space-around; align-items: center; margin-bottom: 20px; background: #e8f5e9; padding: 15px; border-radius: 10px; border: 2px solid #4caf50; }
+        .info-box { font-size: 1.2em; font-weight: bold; color: #2e7d32; }
+        .info-box span { color: #d32f2f; font-family: monospace; font-size: 1.4em; }
+        
+        .proximo-aluno { background: #fff3e0; padding: 15px; border: 2px dashed #ffb74d; border-radius: 10px; margin-bottom: 20px; display: inline-block; min-width: 250px; }
+        .nome-destaque { font-size: 2.2em; font-weight: bold; color: #e65100; display: block; margin-top: 5px; text-transform: uppercase; }
+
+        #lista-visual { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px; min-height: 180px; margin-top: 20px; padding: 15px; background: #fafafa; border-radius: 10px; border: 1px solid #ddd; }
+        
+        .aluno-node { display: flex; align-items: center; position: relative; }
+        .card { background: #4caf50; color: white; padding: 8px; border-radius: 12px; font-weight: bold; display: flex; flex-direction: column; align-items: center; width: 90px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: 3px solid #388e3c; }
+        .indice-tag { position: absolute; top: -10px; background: #333; color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 0.7em; display: flex; align-items: center; justify-content: center; }
+        
+        .foto-aluno { width: 60px; height: 60px; border-radius: 50%; border: 2px solid white; object-fit: cover; margin-bottom: 5px; background: #fff; }
+        .nome-card { font-size: 0.85em; text-align: center; overflow: hidden; width: 100%; white-space: nowrap; text-overflow: ellipsis; }
+        
+        .slot-insercao { width: 40px; height: 70px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #ccc; font-size: 30px; transition: 0.2s; border-radius: 8px; }
+        .slot-insercao:hover { background: #bbdefb; color: #1976d2; transform: scale(1.3); }
+        .slot-insercao::after { content: '➔'; }
+
+        .vitoria-msg { display: none; background: #1a237e; padding: 30px; border-radius: 15px; color: white; margin-bottom: 20px; }
+        .nota-final { font-size: 4em; display: block; color: #ffeb3b; }
+        
+        .btn-reset { margin-top: 20px; padding: 15px 30px; cursor: pointer; background: #f44336; color: white; border: none; border-radius: 8px; font-weight: bold; font-size: 1.1em; }
+        .feedback-temp { font-size: 1.3em; font-weight: bold; margin-top: 15px; height: 35px; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    
+    <div class="header-status">
+        <div class="info-box">Nota: <span id="pontos">0.0</span></div>
+        <div class="info-box">Item: <span id="progresso">0</span>/10</div>
+        <div class="info-box">Tempo: <span id="timer">00:00</span></div>
+    </div>
+
+    <div id="area-jogo">
+        <div class="proximo-aluno">
+            <span> Coloque esse aluno na ordem correta na lista alfabética?</span>
+            <span id="nome-aluno" class="nome-destaque">---</span>
+        </div>
+        
+        <div id="lista-visual"></div>
+        <div id="feedback" class="feedback-temp"></div>
+    </div>
+
+    <div id="vitoria" class="vitoria-msg">
+        🏆 ATIVIDADE CONCLUÍDA! <br>
+        Pontuação: <span class="nota-final" id="nota-exibida">0.0</span>
+        Tempo: <span id="tempo-final">00:00</span>
+        <br>
+        <button class="btn-reset" onclick="resetarJogo()">Reiniciar Atividade</button>
+    </div>
+</div>
+
+<script>
+    // Banco de imagens por gênero
+    const avatares = {
+        masculino: [
+            "https://cdn-icons-png.flaticon.com/512/163/163801.png",
+            "https://cdn-icons-png.flaticon.com/512/163/163804.png",
+            "https://cdn-icons-png.flaticon.com/512/163/163814.png",
+            "https://cdn-icons-png.flaticon.com/512/145/145843.png"
+        ],
+        feminino: [
+            "https://cdn-icons-png.flaticon.com/512/163/163811.png",
+            "https://cdn-icons-png.flaticon.com/512/163/163807.png",
+            "https://cdn-icons-png.flaticon.com/512/145/145847.png",
+            "https://cdn-icons-png.flaticon.com/512/163/163810.png"
+        ]
+    };
+
+    // Dados dos alunos (Nome e Gênero para a foto)
+    const listaInicial = [
+        { nome: "Carlos", genero: "m" },
+        { nome: "Mariana", genero: "f" },
+        { nome: "Ricardo", genero: "m" }
+    ];
+    
+    const novosAlunos = [
+        { nome: "Alana", genero: "f" },
+        { nome: "Zeca", genero: "m" },
+        { nome: "Igor", genero: "m" },
+        { nome: "Beatriz", genero: "f" },
+        { nome: "Natan", genero: "m" },
+        { nome: "Daniel", genero: "m" },
+        { nome: "Vivian", genero: "f" },
+        { nome: "Guto", genero: "m" },
+        { nome: "Fábio", genero: "m" },
+        { nome: "Yuri", genero: "m" }
+    ];
+    
+    let listaAtual = [...listaInicial];
+    let indiceNovo = 0;
+    let acertos = 0;
+    let segundos = 0;
+    let intervalo;
+    let jogoAtivo = false;
+
+    function getFoto(aluno) {
+        const colecao = aluno.genero === 'f' ? avatares.feminino : avatares.masculino;
+        // Usa a primeira letra do nome para manter sempre a mesma foto para o mesmo aluno
+        const id = aluno.nome.charCodeAt(0) % colecao.length;
+        return colecao[id];
+    }
+
+    function renderizarLista() {
+        const container = document.getElementById('lista-visual');
+        container.innerHTML = '';
+        
+        criarSlot(0);
+
+        listaAtual.forEach((aluno, index) => {
+            const node = document.createElement('div');
+            node.className = 'aluno-node';
+            node.innerHTML = `
+                <div class="indice-tag">${index}</div>
+                <div class="card">
+                    <img src="${getFoto(aluno)}" class="foto-aluno">
+                    <span class="nome-card">${aluno.nome}</span>
+                </div>`;
+            container.appendChild(node);
+            criarSlot(index + 1);
+        });
+
+        if(indiceNovo < novosAlunos.length) {
+            document.getElementById('nome-aluno').innerText = novosAlunos[indiceNovo].nome;
+            document.getElementById('progresso').innerText = indiceNovo + 1;
+            document.getElementById('pontos').innerText = acertos.toFixed(1);
+        } else {
+            finalizarAtividade();
+        }
+    }
+
+    function criarSlot(index) {
+        const slot = document.createElement('div');
+        slot.className = 'slot-insercao';
+        slot.title = `Inserir no índice ${index}`;
+        slot.onclick = () => processarJogada(index);
+        document.getElementById('lista-visual').appendChild(slot);
+    }
+
+    function processarJogada(posicaoEscolhida) {
+        if (!jogoAtivo) {
+            jogoAtivo = true;
+            intervalo = setInterval(() => { 
+                segundos++; 
+                document.getElementById('timer').innerText = (Math.floor(segundos/60)).toString().padStart(2,'0') + ":" + (segundos%60).toString().padStart(2,'0'); 
+            }, 1000);
+        }
+
+        const alunoParaInserir = novosAlunos[indiceNovo];
+        const feedback = document.getElementById('feedback');
+        
+        // Lógica de Validação Alfabética
+        let nomesTeste = listaAtual.map(a => a.nome);
+        nomesTeste.splice(posicaoEscolhida, 0, alunoParaInserir.nome);
+        
+        const nomesCorretos = [...nomesTeste].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+        const acertou = JSON.stringify(nomesTeste) === JSON.stringify(nomesCorretos);
+
+        if (acertou) {
+            acertos += 1.0;
+            listaAtual.splice(posicaoEscolhida, 0, alunoParaInserir);
+            feedback.innerText = `✅ Boa! Inserido no índice ${posicaoEscolhida}.`;
+            feedback.style.color = "#2e7d32";
+        } else {
+            feedback.innerText = "❌ Posição incorreta para a ordem alfabética.";
+            feedback.style.color = "#d32f2f";
+        }
+
+        indiceNovo++;
+        renderizarLista();
+        setTimeout(() => { feedback.innerText = ""; }, 1500);
+    }
+
+    function finalizarAtividade() {
+        clearInterval(intervalo);
+        document.getElementById('area-jogo').style.display = 'none';
+        document.getElementById('vitoria').style.display = 'block';
+        document.getElementById('nota-exibida').innerText = acertos.toFixed(1);
+        document.getElementById('tempo-final').innerText = document.getElementById('timer').innerText;
+    }
+
+    function resetarJogo() {
+        clearInterval(intervalo);
+        segundos = 0; acertos = 0; indiceNovo = 0; jogoAtivo = false;
+        listaAtual = [...listaInicial];
+        document.getElementById('timer').innerText = "00:00";
+        document.getElementById('area-jogo').style.display = 'block';
+        document.getElementById('vitoria').style.display = 'none';
+        renderizarLista();
+    }
+
+    renderizarLista();
+</script>
+</body>
+</html>
